@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Stockroom | Inventory Management</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-  <script src="{{ url_for('static', filename='inventory.js') }}" defer></script>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/inventory.js" defer></script>
 </head>
 <body>
   <header class="topbar">
     <div class="bar-content">
-      <a class="brand" href="{{ url_for('index') }}"><span class="brand-mark" aria-hidden="true">▤</span> Stockroom</a>
+      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">▤</span> Stockroom</a>
       <nav aria-label="Main navigation"><a href="#inventory">Inventory</a><a href="#activity">Stock history</a></nav>
     </div>
   </header>
@@ -19,63 +19,35 @@
       <div><h1>Inventory overview</h1><p>Track products, stock levels and warehouse activity.</p></div>
       <button type="button" class="button primary" data-add>+ Add product</button>
     </header>
-    {% for kind, message in get_flashed_messages(with_categories=true) %}
-    <p class="notice {{ kind }}" role="{{ 'alert' if kind == 'error' else 'status' }}">{{ message }}</p>
-    {% endfor %}
+    $notice
     <section class="metrics" aria-label="Inventory totals">
-      <div class="metric"><span>Active products</span><strong>{{ '{:,}'.format(summary['items']) }}</strong></div>
-      <div class="metric"><span>Units on hand</span><strong>{{ '{:,}'.format(summary.units) }}</strong></div>
-      <div class="metric"><span>Inventory value</span><strong>{{ summary.value | money }}</strong></div>
-      <div class="metric reorder"><span>Need reorder</span><strong>{{ summary.reorder }}</strong></div>
+      <div class="metric"><span>Active products</span><strong>$item_count</strong></div>
+      <div class="metric"><span>Units on hand</span><strong>$units</strong></div>
+      <div class="metric"><span>Inventory value</span><strong>$value</strong></div>
+      <div class="metric reorder"><span>Need reorder</span><strong>$reorder</strong></div>
     </section>
 
     <section class="panel" id="inventory" aria-labelledby="inventory-title">
       <header class="panel-head">
-        <div><h2 id="inventory-title">Product catalogue</h2><p>{{ rows | length }} matching product{{ '' if rows | length == 1 else 's' }}</p></div>
-        <a class="button" href="{{ url_for('export_inventory', q=filters.get('q', ''), category=filters.get('category', ''), status=filters.get('status', '')) }}">Export CSV</a>
+        <div><h2 id="inventory-title">Product catalogue</h2><p>$match_label</p></div>
+        <a class="button" href="$export_url">Export CSV</a>
       </header>
-      <form class="filters" action="{{ url_for('index', _anchor='inventory') }}">
-        <label>Search<input type="search" name="q" maxlength="100" placeholder="Search name or SKU" value="{{ filters.get('q', '') }}"></label>
+      <form class="filters" action="/#inventory">
+        <label>Search<input type="search" name="q" maxlength="100" placeholder="Search name or SKU" value="$search"></label>
         <label>Category<select name="category"><option value="">All categories</option>
-          {% for row in categories %}<option {% if filters.get('category') == row.category %}selected{% endif %}>{{ row.category }}</option>{% endfor %}
+          $category_options
         </select></label>
         <label>Stock status<select name="status">
-          {% for value, label in [('', 'All stock levels'), ('healthy', 'In stock'), ('low', 'Low stock'), ('out', 'Out of stock')] %}
-          <option value="{{ value }}" {% if filters.get('status', '') == value %}selected{% endif %}>{{ label }}</option>
-          {% endfor %}
+          $stock_options
         </select></label>
         <button class="button" type="submit">Apply filters</button>
-        {% if filters.get('q') or filters.get('category') or filters.get('status') %}<a class="reset" href="{{ url_for('index', _anchor='inventory') }}">Clear</a>{% endif %}
+        $clear_filter
       </form>
       <div class="table-scroll" tabindex="0" role="region" aria-label="Product catalogue table">
         <table>
           <thead><tr><th>Item</th><th>Category</th><th>On hand</th><th>Status</th><th>Unit cost</th><th>Actions</th></tr></thead>
           <tbody>
-            {% for item in rows %}
-            <tr>
-              <td><strong>{{ item.name }}</strong><small>{{ item.sku }}</small></td>
-              <td>{{ item.category }}</td>
-              <td><strong>{{ '{:,}'.format(item.quantity) }}</strong><small>Reorder at {{ item.reorder_level }}</small></td>
-              <td>
-                {% if item.quantity == 0 %}<span class="badge out">Out of stock</span>
-                {% elif item.quantity <= item.reorder_level %}<span class="badge low">Low stock</span>
-                {% else %}<span class="badge healthy">In stock</span>{% endif %}
-              </td>
-              <td>{{ item.cost_paise | money }}</td>
-              <td><div class="row-actions">
-                <button type="button" class="button small" data-move="{{ url_for('move_stock', product_id=item.id) }}" data-name="{{ item.name }}">Adjust</button>
-                <button type="button" class="button small" data-edit="{{ url_for('write_product', product_id=item.id) }}"
-                  data-sku="{{ item.sku }}" data-name="{{ item.name }}" data-category="{{ item.category }}"
-                  data-price="{{ '%.2f' | format(item.cost_paise / 100) }}" data-reorder="{{ item.reorder_level }}">Edit</button>
-                {% if item.quantity == 0 %}
-                <form method="post" action="{{ url_for('archive_product', product_id=item.id) }}" data-archive="{{ item.name }}">
-                  <input type="hidden" name="form_token" value="{{ form_token }}">
-                  <button class="button small archive" type="submit">Archive</button>
-                </form>
-                {% endif %}
-              </div></td>
-            </tr>
-            {% else %}<tr><td colspan="6" class="empty">No products match. Try clearing the filters or add a product.</td></tr>{% endfor %}
+            $product_rows
           </tbody>
         </table>
       </div>
@@ -87,11 +59,7 @@
         <table>
           <thead><tr><th>Item</th><th>Change</th><th>Balance</th><th>Note</th><th>Recorded at</th></tr></thead>
           <tbody>
-            {% for movement in movements %}
-            <tr><td><strong>{{ movement.name }}</strong><small>{{ movement.sku }}</small></td>
-              <td><span class="badge {{ 'healthy' if movement.delta > 0 else 'out' }}">{{ '%+d' | format(movement.delta) }}</span></td>
-              <td>{{ movement.balance }}</td><td>{{ movement.note or '—' }}</td><td>{{ movement.occurred_at }}</td></tr>
-            {% else %}<tr><td colspan="5" class="empty">Stock movements appear here when you adjust a product.</td></tr>{% endfor %}
+            $movement_rows
           </tbody>
         </table>
       </div>
@@ -100,12 +68,12 @@
 
   <dialog id="product-dialog" aria-labelledby="product-title">
     <h2 id="product-title">Add product</h2>
-    <form method="post" action="{{ url_for('write_product') }}" id="product-form" data-create="{{ url_for('write_product') }}">
-      <input type="hidden" name="form_token" value="{{ form_token }}">
+    <form method="post" action="/products" id="product-form" data-create="/products">
+      <input type="hidden" name="form_token" value="$form_token">
       <label>Product name<input name="name" maxlength="100" required></label>
       <label>SKU<input name="sku" minlength="2" maxlength="32" required></label>
       <label>Category<input name="category" maxlength="60" required list="category-options"></label>
-      <datalist id="category-options">{% for row in categories %}<option value="{{ row.category }}">{% endfor %}</datalist>
+      <datalist id="category-options">$category_suggestions</datalist>
       <div class="field-pair">
         <label>Unit cost (INR)<input name="price" type="number" min="0" max="9999999.99" step="0.01" required></label>
         <label>Reorder level<input name="reorder" type="number" value="5" min="0" max="1000000" step="1" required></label>
@@ -117,7 +85,7 @@
     <h2 id="stock-title">Adjust stock</h2>
     <p id="stock-name"></p>
     <form method="post" id="stock-form">
-      <input type="hidden" name="form_token" value="{{ form_token }}">
+      <input type="hidden" name="form_token" value="$form_token">
       <label>Movement<select name="direction"><option value="in">Stock in</option><option value="out">Stock out</option></select></label>
       <label>Quantity<input name="amount" type="number" min="1" max="1000000" step="1" required></label>
       <label>Note<textarea name="note" rows="3" maxlength="240" placeholder="Supplier delivery, customer order, or adjustment"></textarea></label>
