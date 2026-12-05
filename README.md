@@ -1,28 +1,25 @@
 # Stockroom | Inventory Management System
 
-A mid-level inventory project built with Python, Flask, SQLite, HTML, CSS, and vanilla JavaScript. It runs locally and stores inventory data in a SQLite file.
+Stockroom is a local inventory dashboard with a Python standard-library backend, a SQLite database, and an HTML, CSS, and vanilla JavaScript frontend.
 
 ## Features
 
-- Add and edit catalogue items with unique SKUs, categories, cost, and reorder levels.
-- Record incoming and outgoing stock with a note and a running balance. SQL transactions keep the quantity and audit history in sync and prevent negative stock.
-- View units on hand, stock valuation in INR, and products that need replenishment.
-- Search by name or SKU, filter by category and stock status, and export the filtered table as CSV.
+- Add and edit products with unique SKUs, categories, unit costs, and reorder levels.
+- Record stock in and out with a note and a running balance. Stock changes and history are saved in the same SQL transaction.
+- See inventory value in INR and identify low-stock and out-of-stock items.
+- Search by name or SKU, filter by category and stock status, and export the filtered table to CSV.
 - Archive zero-stock products while keeping their movement history.
-- Load fictional demo inventory with an idempotent command.
 
 ## Run locally
 
-Requires Python 3.10 or newer. Create and activate a virtual environment if desired, then run these commands from the repository root.
+Use Python 3.10 or newer. From the repository folder, start the dashboard:
 
 ```sh
-python -m pip install -r requirements.txt
-python -m flask --app app seed-demo
 python app.py
 ```
 
-Open http://127.0.0.1:5000. The demo seed is optional. If port 5000 is already in use, run `python -m flask --app app run --port 5001` and open that port.
+Open http://127.0.0.1:5000. To be able to try the dashboard with fictional inventory, run `python app.py seed-demo` before startup. To use a different port, run `python app.py --port 5001` and open that port.
 
-SQLite creates `instance/inventory.sqlite3` on first start. The schema lives in `schema.sql`. The two tables hold the product catalogue and stock movements. Costs are stored as integer paise, and stock movement timestamps use UTC.
+The application creates `instance/inventory.sqlite3` automatically. Keep this file when updating an existing installation to retain products and stock history. The schema is in `schema.sql`. Unit costs are stored as integer paise and stock movement timestamps use UTC.
 
-This is a single-operator, local portfolio app. The development server binds to loopback. A shared deployment would need authentication and a production server.
+The server binds to localhost and is intended for use by one operator on their own computer.
